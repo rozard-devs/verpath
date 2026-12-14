@@ -1,0 +1,39 @@
+name: Testing Runer Connection
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [triger-server]
+
+jobs:
+  senders:
+    if: github.event_name != 'repository_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      node_user: ${{ secrets.node_repo || github.repository_owner }}
+      host_user: ${{ secrets.host_user }}
+      host_repo: ${{ secrets.host_repo }}
+      host_keys: ${{ secrets.host_keys }}
+      tele_team: ${{ secrets.tele_team }}
+      tele_chat: ${{ secrets.tele_chat }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+      
+      - name: Sending Payload Input Handler
+        run: |
+          gh api repos/"$host_user"/"$host_repo"/actions/workflows/testing.yml/dispatches \
+            -f ref="main" \
+            -f inputs[task_jobs]="${{ github.run_id }}" \
+            -f inputs[node_repo]="${{ github.repository }}"
+  
+  recieve:
+    if: github.event_name == 'repository_dispatch' && github.event.action == 'triger-server'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recieve Payload Output Handler
+        run: |
+          echo "Runner : ${{ github.event.client_payload.task_jobs }}"
+          echo "Status : ${{ github.event.client_payload.task_stat }}"
+          echo "Result : ${{ github.event.client_payload.task_data }}"
+
